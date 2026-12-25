@@ -1,4 +1,4 @@
-import { Badge, ERROR_LABELS, get, NotFound, usd, Waking, type Span, type Trace } from "../../lib";
+import { Badge, ERROR_LABELS, get, NotFound, OUTCOMES, outcomeOf, usd, Waking, type Span, type Trace } from "../../lib";
 
 export const dynamic = "force-dynamic";
 
@@ -23,16 +23,22 @@ export default async function TracePage({ params }: { params: Promise<{ id: stri
     <>
       <a className="back" href="/">← All traces</a>
       <div className="detail-head">
-        <Badge state={trace.final_state} />
+        <Badge trace={trace} />
         <h1>{trace.goal}</h1>
       </div>
-      <div className="trace-id">trace {trace.trace_id}</div>
+      <div className="trace-id">trace {trace.trace_id} · final state {trace.final_state}</div>
+      {OUTCOMES[outcomeOf(trace)].note && (
+        <div className={`callout ${OUTCOMES[outcomeOf(trace)].tone === "ok" ? "ok" : ""}`}>
+          <span className="ico" aria-hidden>{OUTCOMES[outcomeOf(trace)].icon}</span>
+          <div><b>{OUTCOMES[outcomeOf(trace)].tone === "guard" ? "Guardrail worked" : "Safe completion"}</b><p>{OUTCOMES[outcomeOf(trace)].note}</p></div>
+        </div>
+      )}
 
       <div className="grid kpis k4">
         <div className="card kpi"><div className="label">Wall time</div><div className="value">{wall.toFixed(1)}<small style={{ fontSize: 14, color: "var(--muted)" }}> ms</small></div><div className="sub">{steps.length} spans</div></div>
         <div className="card kpi"><div className="label">Tokens</div><div className="value">{used}</div><div className="sub">{trace.tokens_in} in · {trace.tokens_out} out · budget {trace.token_budget}</div></div>
         <div className="card kpi"><div className="label">Cost</div><div className="value">{usd(trace.cost_usd, 5)}</div><div className="sub">priced per model</div></div>
-        <div className="card kpi"><div className="label">Guard events</div><div className="value" style={{ color: errs.length ? "var(--bad)" : "var(--ok)" }}>{errs.length}</div><div className="sub">{errs.length ? [...new Set(errs.map((e) => ERROR_LABELS[e.error_type!] ?? e.error_type))].join(", ") : "clean run"}</div></div>
+        <div className="card kpi"><div className="label">Guard events</div><div className="value" style={{ color: errs.length ? "var(--accent-2)" : "var(--ok)" }}>{errs.length}</div><div className="sub">{errs.length ? [...new Set(errs.map((e) => ERROR_LABELS[e.error_type!] ?? e.error_type))].join(", ") : "clean run"}</div></div>
       </div>
 
       <div className="card">

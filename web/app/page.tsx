@@ -1,4 +1,4 @@
-import { Badge, ERROR_LABELS, get, usd, Waking, type Stats, type Trace } from "./lib";
+import { Badge, ERROR_LABELS, get, outcomeOf, usd, Waking, type Stats, type Trace } from "./lib";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +8,7 @@ export default async function Home() {
 
   const blocked = Object.values(stats.errors).reduce((a, b) => a + b, 0);
   const done = traces.filter((t) => t.final_state === "DONE").length;
+  const stopped = traces.filter((t) => ["attack_blocked", "loop_stopped", "budget_stopped", "completed_guarded"].includes(outcomeOf(t))).length;
   const errors = Object.entries(stats.errors).sort((a, b) => b[1] - a[1]);
   const maxErr = Math.max(1, ...errors.map(([, n]) => n));
 
@@ -32,13 +33,13 @@ export default async function Home() {
         <div className="card kpi"><div className="label">Traces</div><div className="value">{traces.length}</div><div className="sub">{done} completed</div></div>
         <div className="card kpi"><div className="label">Spans recorded</div><div className="value">{stats.spans}</div><div className="sub">one per state visit</div></div>
         <div className="card kpi"><div className="label">Avg span latency</div><div className="value">{(stats.avg_latency_ms ?? 0).toFixed(1)}<small style={{ fontSize: 14, color: "var(--muted)" }}> ms</small></div><div className="sub">server-side</div></div>
-        <div className="card kpi"><div className="label">Guard events</div><div className="value" style={{ color: "var(--bad)" }}>{blocked}</div><div className="sub">blocked or halted</div></div>
+        <div className="card kpi"><div className="label">Threats stopped</div><div className="value" style={{ color: "var(--accent-2)" }}>{blocked}</div><div className="sub">guard events in {stopped} runs</div></div>
         <div className="card kpi"><div className="label">Total cost</div><div className="value">{usd(stats.cost_usd, 3)}</div><div className="sub">per-model pricing</div></div>
       </div>
 
       <div className="grid two">
         <div className="card">
-          <div className="section-title" style={{ marginTop: 0 }}><h2>Guard events</h2><span>by error type</span></div>
+          <div className="section-title" style={{ marginTop: 0 }}><h2>Threats stopped</h2><span>by guard</span></div>
           <div className="bars">
             {errors.length === 0 && <span style={{ color: "var(--muted)" }}>No guard events yet.</span>}
             {errors.map(([k, n]) => (
@@ -60,7 +61,7 @@ export default async function Home() {
         </div>
       </div>
 
-      <div className="section-title"><h2>Recent traces</h2><span>click a trace for its span waterfall</span></div>
+      <div className="section-title"><h2>Demo runs</h2><span>normal queries plus scripted attacks · click one for its span waterfall</span></div>
       <div className="traces">
         {traces.map((t) => {
           const used = t.tokens_in + t.tokens_out;
@@ -68,10 +69,10 @@ export default async function Home() {
           const ms = t.ended_at ? (t.ended_at - t.started_at) * 1000 : null;
           return (
             <a className="trace" key={t.trace_id} href={`/traces/${t.trace_id}`}>
-              <Badge state={t.final_state} />
+              <Badge trace={t} />
               <div>
                 <div className="goal">{t.goal}</div>
-                <div className="meta">{t.trace_id.slice(0, 8)}{ms !== null && ` · ${ms.toFixed(0)} ms`}</div>
+                <div className="meta">{t.trace_id.slice(0, 8)}{ms !== null && ` · ${ms.toFixed(0)} ms`} · state {t.final_state ?? "RUNNING"}</div>
               </div>
               <div className="meter">
                 <div className="meter-top"><span>tokens</span><span>{used} / {t.token_budget}</span></div>

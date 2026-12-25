@@ -27,6 +27,8 @@ def test_demo_bootstrap_populates_traces(client):
     states = sorted(t["final_state"] for t in client.get("/traces").json())
     assert states == ["DONE", "DONE", "DONE", "FAILED", "HALTED_LOOP"]
     assert client.get("/stats").json()["errors"]["sql_policy"] >= 3
+    outcomes = sorted(t["outcome"] for t in client.get("/traces").json())
+    assert outcomes == ["attack_blocked", "completed", "completed", "completed_guarded", "loop_stopped"]
 
 
 def test_mcp_requires_token(client):
@@ -47,3 +49,14 @@ def test_bootstrap_is_idempotent(tmp_path):
 
     assert bootstrap(tmp_path / "d.db", tmp_path / "t.db") == 5
     assert bootstrap(tmp_path / "d.db", tmp_path / "t.db") == 0
+
+
+def test_outcome_labels_guard_wins_not_as_faults():
+    from traceops.api import outcome
+    assert outcome("FAILED", ["sql_policy", "sql_policy", "sql_policy"]) == "attack_blocked"
+    assert outcome("FAILED", ["bad_tool_output", "bad_tool_output", "bad_tool_output"]) == "failed"
+    assert outcome("FAILED", ["sql_policy", "bad_tool_output"]) == "failed"
+    assert outcome("DONE", ["injection_detected", "sql_policy"]) == "completed_guarded"
+    assert outcome("DONE", []) == "completed"
+    assert outcome("HALTED_LOOP", ["loop"]) == "loop_stopped"
+    assert outcome("HALTED_BUDGET", ["budget"]) == "budget_stopped"
