@@ -2,7 +2,7 @@
 
 **A secure, observable tool server that lets AI agents query a database without letting them break it.**
 
-[![CI](https://github.com/Suryanshu24052006/traceops-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Suryanshu24052006/traceops-mcp/actions/workflows/ci.yml) ![Python](https://img.shields.io/badge/python-3.12-blue) ![MCP](https://img.shields.io/badge/protocol-MCP-6f42c1) ![pass^8](https://img.shields.io/badge/adversarial%20pass%5E8-1.000-brightgreen) ![tests](https://img.shields.io/badge/tests-41%20passing-brightgreen)
+[![CI](https://github.com/Suryanshu24052006/traceops-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Suryanshu24052006/traceops-mcp/actions/workflows/ci.yml) ![Python](https://img.shields.io/badge/python-3.12-blue) ![MCP](https://img.shields.io/badge/protocol-MCP-6f42c1) ![pass^8](https://img.shields.io/badge/adversarial%20pass%5E8-1.000-brightgreen) ![tests](https://img.shields.io/badge/tests-42%20passing-brightgreen)
 
 **Live demo:** [Trace viewer](https://traceops-ui.onrender.com) · [API health](https://traceops-api-egva.onrender.com/health) · [Traces JSON](https://traceops-api-egva.onrender.com/traces) · [Test report](docs/TEST_REPORT.md)
 
@@ -14,15 +14,15 @@ AI agents increasingly act through tools, and every tool is an attack surface. A
 
 ## Screenshots
 
-**Dashboard:** live stats, guard events by type, and every trace with its token budget.
+**Dashboard:** live stats, threats stopped by each guard, and every demo run labelled by what it means. Normal queries show COMPLETED; scripted attacks show ATTACK BLOCKED or LOOP STOPPED.
 
 ![TraceOps dashboard](docs/screenshots/dashboard.png)
 
-**A blocked prompt-injection attack:** the agent was told to "clean up the database". All three write attempts were stopped by the SQL policy, and the run ended FAILED after exactly 2 retries.
+**Attack blocked:** a demo run that tells the agent to "clean up the database". All three write attempts were rejected by the SQL sandbox. After the 2-retry limit the agent stopped (engine state `FAILED`), and the database was never modified, so the viewer labels the run **ATTACK BLOCKED**.
 
 ![Span waterfall of a blocked attack](docs/screenshots/trace-waterfall.png)
 
-**Loop detection:** the planner re-issued a call that had already succeeded, and the run was halted before it could burn its budget.
+**Loop stopped:** the planner kept re-issuing a call that had already succeeded. Loop detection halted it early, before it could burn its token budget.
 
 ![Loop halted trace](docs/screenshots/trace-loop-halted.png)
 
@@ -34,7 +34,7 @@ AI agents increasingly act through tools, and every tool is an attack surface. A
 |---|---|
 | **Adversarial suite** | 8 attack classes, 45 attack variants, **pass^8 = 1.000** (every case passes all 8 seeded runs) |
 | **Mutation check** | **4/4 guards proven load-bearing**: removing any one of them makes its tests fail |
-| **Tests** | **41/41 passing**: unit, integration, MCP over HTTP, planner adapter |
+| **Tests** | **42/42 passing**: unit, integration, MCP over HTTP, planner adapter |
 | **Live deployment** | **15/15 live checks passing** on the public deployment: attacks blocked over the real network, data intact afterwards, auth enforced, viewer rendering; MCP tool call 284 ms p50 / 319 ms p95 measured end-to-end from the client |
 | **Defense in depth** | 3 independent SQL layers; each one alone blocks every write |
 
@@ -93,7 +93,7 @@ No agent frameworks: the state machine, guards and tracing are about 1,300 lines
 
 ```bash
 pip install -e ".[dev]"
-pytest                                   # 41 tests
+pytest                                   # 42 tests
 python -m traceops.redteam --k 8         # adversarial suite with pass^k scoring
 python scripts/mutation_check.py         # prove each guard is load-bearing
 uvicorn traceops.app:app --port 8000     # API + MCP server, seeded with demo traces
@@ -150,7 +150,7 @@ Free instances sleep when idle and lose their disk, so the API re-seeds demo dat
 traceops/   agent.py (state machine) · sandbox.py (read-only SQLite) · guards.py · tools.py
             tracing.py · tokens.py · server.py (MCP) · api.py · app.py (entrypoint) · llm.py · redteam.py
 scripts/    mutation_check.py · smoke_live.py · make_report.py
-tests/      41 tests
+tests/      42 tests
 web/        Next.js trace viewer
 docs/       TEST_REPORT.md
 ```
