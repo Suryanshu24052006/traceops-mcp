@@ -1,17 +1,17 @@
 # TraceOps MCP · Test Report
 
-_Generated 2026-12-25 06:39 UTC by `scripts/make_report.py`. CI regenerates the first three sections on every push._
+_Generated 2026-12-25 07:53 UTC by `scripts/make_report.py`. CI regenerates the first three sections on every push._
 
 ## 1. Unit and integration tests (pytest)
 
-**41/41 passed** in 16.5 s
+**42/42 passed** in 56.7 s
 
 | test file | passed | time |
 |---|---|---|
-| `test_adversarial` | 9/9 | 9.72 s |
-| `test_app` | 4/4 | 4.94 s |
-| `test_core` | 21/21 | 0.75 s |
-| `test_llm` | 7/7 | 0.10 s |
+| `test_adversarial` | 9/9 | 32.96 s |
+| `test_app` | 5/5 | 21.63 s |
+| `test_core` | 21/21 | 0.81 s |
+| `test_llm` | 7/7 | 0.27 s |
 
 ## 2. Adversarial suite (pass^k)
 
