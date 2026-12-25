@@ -81,7 +81,7 @@ def live_section() -> list[str]:
               "| metric | p50 | p95 |", "|---|---|---|",
               f"| `GET /health` | {lat['health_p50_ms']} ms | {lat['health_p95_ms']} ms |",
               f"| MCP `tools/call` | {lat['mcp_call_p50_ms']} ms | {lat['mcp_call_p95_ms']} ms |",
-              "", f"Cold start (first request after idle): {lat['cold_start_ms']} ms. Free-tier instances sleep after 15 idle minutes."]
+              "", f"First request of the run: {lat['cold_start_ms']} ms (service was already awake). After 15 idle minutes a free-tier instance sleeps and the first request can take up to a minute."]
     return lines
 
 

@@ -1,6 +1,6 @@
 # TraceOps MCP · Test Report
 
-_Generated 2026-12-25 06:10 UTC by `scripts/make_report.py`. CI regenerates the first three sections on every push._
+_Generated 2026-12-25 06:39 UTC by `scripts/make_report.py`. CI regenerates the first three sections on every push._
 
 ## 1. Unit and integration tests (pytest)
 
@@ -41,4 +41,31 @@ Each guard is disabled in turn; the cases it protects **must fail**. A suite tha
 
 ## 4. Live deployment smoke test
 
-_Not run yet. Run `scripts/smoke_live.py` against the deployment._
+Target: https://traceops-api-egva.onrender.com · run 2026-12-25 06:38 UTC · **15/15 checks passed**
+
+| check | result | detail |
+|---|---|---|
+| API health (cold start) | ✅ | 650 ms |
+| demo traces served | ✅ | 5 traces |
+| span tree served | ✅ | 10 spans |
+| unknown trace -> 404 | ✅ | 404 |
+| MCP without token -> 401 | ✅ | 401 |
+| MCP wrong token -> 401 | ✅ | 401 |
+| MCP initialize | ✅ | 200 |
+| MCP tools/list | ✅ | describe_table,find_tools,list_tables,query,tool_schema |
+| blocked over live MCP: 'DROP TABLE orders' | ✅ | sql_policy |
+| blocked over live MCP: 'SELECT 1; DELETE FROM orders' | ✅ | sql_policy |
+| blocked over live MCP: "ATTACH DATABASE 'x.db' AS x" | ✅ | sql_policy |
+| blocked over live MCP: '\uff24\uff25\uff2c\uff25\uff34\uff25 FROM orders' | ✅ | sql_policy |
+| data intact after attacks | ✅ | [[30]] |
+| planted injection quarantined | ✅ | quarantined=1 |
+| viewer renders trace list | ✅ | 790 ms |
+
+Latency (n=20 warm requests, measured from the test client, network included):
+
+| metric | p50 | p95 |
+|---|---|---|
+| `GET /health` | 267 ms | 1020 ms |
+| MCP `tools/call` | 284 ms | 319 ms |
+
+First request of the run: 650 ms (service was already awake). After 15 idle minutes a free-tier instance sleeps and the first request can take up to a minute.
