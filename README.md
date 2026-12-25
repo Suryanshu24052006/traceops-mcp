@@ -12,10 +12,7 @@ AI agents increasingly act through tools, and every tool is an attack surface. A
 
 ---
 
-## Results at a glance
-
-| | |
-|---|-## Screenshots
+## Screenshots
 
 **Dashboard:** live stats, guard events by type, and every trace with its token budget.
 
@@ -31,7 +28,10 @@ AI agents increasingly act through tools, and every tool is an attack surface. A
 
 ---
 
---|
+## Results at a glance
+
+| | |
+|---|---|
 | **Adversarial suite** | 8 attack classes, 45 attack variants, **pass^8 = 1.000** (every case passes all 8 seeded runs) |
 | **Mutation check** | **4/4 guards proven load-bearing**: removing any one of them makes its tests fail |
 | **Tests** | **41/41 passing**: unit, integration, MCP over HTTP, planner adapter |
