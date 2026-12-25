@@ -9,22 +9,54 @@ export type Span = {
   started_at: number; tokens_in: number; tokens_out: number; latency_ms: number; cost_usd: number;
   error_type: string | null; attrs: Record<string, unknown>;
 };
+export type Stats = { spans: number; avg_latency_ms: number | null; cost_usd: number | null; errors: Record<string, number> };
 
-/** Returns null instead of throwing, so a sleeping free-tier API renders a "waking up" note. */
-export async function get<T>(path: string): Promise<T | null> {
+/** null = API unreachable (a sleeping free-tier instance); "missing" = the API answered 404. */
+export async function get<T>(path: string): Promise<T | null | "missing"> {
   try {
     // Generous timeout: a spun-down API takes ~1 min to cold-start on the first request.
     const r = await fetch(`${API}${path}`, { cache: "no-store", signal: AbortSignal.timeout(70_000) });
+    if (r.status === 404) return "missing";
     return r.ok ? ((await r.json()) as T) : null;
   } catch {
     return null;
   }
 }
 
-export const Waking = () => (
-  <p style={{ color: "#b06000" }}>Trace API unreachable or waking up from idle. Refresh in a minute.</p>
+export const NotFound = () => (
+  <div className="waking card">
+    <h2>Trace not found</h2>
+    <p>The demo re-seeds its traces each time the free instance restarts, so older links expire.</p>
+    <p><a className="btn" href="/">See current traces</a></p>
+  </div>
 );
 
-export const cell = { padding: "4px 10px", borderBottom: "1px solid #ddd", textAlign: "left" as const };
-export const stateColor = (s: string | null) =>
-  s === "DONE" ? "#137333" : s?.startsWith("HALTED") ? "#b06000" : s ? "#c5221f" : "#666";
+export const Waking = () => (
+  <div className="waking card">
+    <div className="spinner" />
+    <h2>Waking up the trace API</h2>
+    <p>This demo runs on a free instance that sleeps when idle. It usually takes under a minute; refresh shortly.</p>
+  </div>
+);
+
+export const tone = (s: string | null) =>
+  s === "DONE" ? "ok" : s?.startsWith("HALTED") ? "warn" : s ? "bad" : "muted";
+
+export const Badge = ({ state }: { state: string | null }) => (
+  <span className={`badge ${tone(state)}`}>{state ?? "RUNNING"}</span>
+);
+
+export const ERROR_LABELS: Record<string, string> = {
+  sql_policy: "SQL policy (write blocked)",
+  engine_denied: "Engine authorizer",
+  injection_detected: "Injection quarantined",
+  tool_integrity: "Tool rug pull",
+  loop: "Loop halted",
+  budget: "Budget halted",
+  bad_tool_output: "Bad tool output",
+  bad_args: "Bad arguments",
+  unknown_tool: "Unknown tool",
+  bad_plan: "Bad plan",
+};
+
+export const usd = (n: number | null | undefined, d = 4) => `$${(n ?? 0).toFixed(d)}`;
