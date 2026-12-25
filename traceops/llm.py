@@ -1,4 +1,4 @@
-"""Claude planner adapter (default: Claude Opus 5.5). Optional: `pip install -e .[llm]`.
+"""Claude planner adapter. Any current Claude model; default Claude Opus 5.5. `pip install -e .[llm]`.
 
 The model sees only the PlannerContext (goal, tool names + one line, <=800-token history summary,
 last observation as *data*). Its reply is constrained by a JSON schema, then re-validated by the
@@ -9,10 +9,32 @@ from __future__ import annotations
 
 import json
 import os
+from dataclasses import dataclass
 
 from .agent import PlannerContext, PlannerReply
+from .config import Pricing
 
+
+@dataclass(frozen=True)
+class ModelSpec:
+    usd_in: float  # per 1M input tokens
+    usd_out: float  # per 1M output tokens
+    server_fallback: bool  # supports server-side `fallbacks` on refusal
+
+
+# Current Claude models (list prices). Pick with TRACEOPS_MODEL or ClaudePlanner(model=...).
+MODELS: dict[str, ModelSpec] = {
+    "claude-fable-5-2": ModelSpec(8.0, 40.0, True),
+    "claude-opus-5-5": ModelSpec(4.0, 20.0, True),
+    "claude-sonnet-5-5": ModelSpec(2.0, 10.0, True),
+    "claude-haiku-5-5": ModelSpec(0.10, 0.50, False),
+}
 DEFAULT_MODEL = os.environ.get("TRACEOPS_MODEL", "claude-opus-5-5")
+
+
+def pricing_for(model: str) -> Pricing:
+    spec = MODELS[model]
+    return Pricing(usd_per_mtok_in=spec.usd_in, usd_per_mtok_out=spec.usd_out)
 
 SYSTEM = (
     "You plan one step at a time for a read-only SQL agent. Reply with exactly one step.\n"
@@ -41,7 +63,10 @@ class ClaudePlanner:
 
             client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY
         self.client = client
-        self.model, self.effort = model, effort
+        if model not in MODELS:
+            raise ValueError(f"unknown model {model!r}; choose one of {sorted(MODELS)}")
+        self.model, self.effort, self.spec = model, effort, MODELS[model]
+        self.pricing = pricing_for(model)  # pass to TraceStore so cost_usd matches this model
 
     def _prompt(self, ctx: PlannerContext) -> str:
         obs = json.dumps(ctx.last_observation, default=str)[:4000] if ctx.last_observation else "none"
@@ -54,16 +79,17 @@ class ClaudePlanner:
         )
 
     def __call__(self, ctx: PlannerContext) -> PlannerReply:
-        resp = self.client.beta.messages.create(
+        kw = dict(
             model=self.model,
             max_tokens=16000,
             system=SYSTEM,
             messages=[{"role": "user", "content": self._prompt(ctx)}],
             output_config={"effort": self.effort,
                            "format": {"type": "json_schema", "schema": STEP_SCHEMA}},
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",  # a safety decline re-runs on Anthropic's recommended fallback model
         )
+        if self.spec.server_fallback:  # a safety decline re-runs on Anthropic's recommended fallback
+            kw |= {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}
+        resp = self.client.beta.messages.create(**kw)
         u = resp.usage
         tokens_in = u.input_tokens + (u.cache_read_input_tokens or 0) + (u.cache_creation_input_tokens or 0)
         if resp.stop_reason in ("refusal", "max_tokens"):

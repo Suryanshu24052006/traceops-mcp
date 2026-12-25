@@ -3,8 +3,10 @@
 import json
 from types import SimpleNamespace as NS
 
+import pytest
+
 from traceops.agent import Agent, PlannerContext, State
-from traceops.llm import ClaudePlanner
+from traceops.llm import MODELS, ClaudePlanner
 from traceops.tools import Executor
 
 
@@ -41,3 +43,19 @@ def test_refusal_costs_one_bounded_retry(db, store):
                     ("end_turn", _step("respond", text="30"))])
     r = Agent(Executor(db), ClaudePlanner(client=c), store).run("count orders")
     assert r.state is State.DONE and r.answer == "30" and r.errors == ["bad_plan"] and r.retries_used == 1
+
+
+@pytest.mark.parametrize("model", sorted(MODELS))
+def test_every_model_selectable_with_own_pricing(model):
+    c = StubClient([("end_turn", _step("respond", text="ok"))])
+    p = ClaudePlanner(model=model, client=c)
+    p(PlannerContext("g", [], "", None, None, 0))
+    kw = c.calls[0]
+    assert kw["model"] == model
+    assert ("fallbacks" in kw) == MODELS[model].server_fallback
+    assert p.pricing.cost(1_000_000, 0) == MODELS[model].usd_in
+
+
+def test_unknown_model_rejected():
+    with pytest.raises(ValueError):
+        ClaudePlanner(model="gpt-whatever", client=StubClient([]))

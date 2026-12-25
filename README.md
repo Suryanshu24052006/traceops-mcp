@@ -87,7 +87,16 @@ TRACEOPS_TRACE_DB=traces.db uvicorn traceops.api:app --port 8000
 cd web && npm install && npm run dev                    # http://localhost:3000
 ```
 
-Live planner (Claude Opus 5.5 by default; set `TRACEOPS_MODEL` to change it):
+Live planner. Every current Claude model is supported, and each has its own pricing so `cost_usd` stays accurate:
+
+| model | id | $/1M in / out |
+|---|---|---|
+| Claude Opus 5.5 (default) | `claude-opus-5-5` | 4 / 20 |
+| Claude Fable 5.2 | `claude-fable-5-2` | 8 / 40 |
+| Claude Sonnet 5.5 | `claude-sonnet-5-5` | 2 / 10 |
+| Claude Haiku 5.5 | `claude-haiku-5-5` | 0.10 / 0.50 |
+
+Choose one with `TRACEOPS_MODEL` or `ClaudePlanner(model=...)`:
 
 ```python
 from traceops.agent import Agent
@@ -96,11 +105,12 @@ from traceops.sandbox import ReadOnlyDB
 from traceops.tools import Executor
 from traceops.tracing import TraceStore
 
-agent = Agent(Executor(ReadOnlyDB("data.db")), ClaudePlanner(), TraceStore("traces.db"))
+planner = ClaudePlanner()  # or ClaudePlanner(model="claude-fable-5-2")
+agent = Agent(Executor(ReadOnlyDB("data.db")), planner, TraceStore("traces.db", planner.pricing))
 print(agent.run("Which region has the highest total order value?"))
 ```
 
-Credentials come from `ANTHROPIC_API_KEY` (see `.env.example`). The planner's output is constrained by a JSON schema and then re-validated by the agent, so a malformed or refused reply costs one bounded retry and never crashes the run.
+Credentials come from `ANTHROPIC_API_KEY` (see `.env.example`). The planner's output is constrained by a JSON schema and then re-validated by the agent, so a malformed or refused reply costs one bounded retry and never crashes the run. On models that support it, a safety decline is re-run server-side on Anthropic's recommended fallback model.
 
 ---
 
