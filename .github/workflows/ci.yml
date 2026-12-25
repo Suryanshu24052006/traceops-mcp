@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - name: Unit + integration tests
+        run: pytest --junitxml=reports/pytest.xml
+      - name: Adversarial suite (pass^8)
+        run: python -m traceops.redteam --k 8 --out reports/redteam.json
+      - name: Mutation check
+        run: python scripts/mutation_check.py --k 4 --json reports/mutation.json
+      - name: Test report
+        if: always()
+        run: |
+          python scripts/make_report.py reports/TEST_REPORT.md
+          cat reports/TEST_REPORT.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-report
+          path: reports/
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API image
+        run: docker build -t traceops-api .
+      - name: Build viewer image
+        run: docker build -t traceops-ui web
+      - name: Container smoke test
+        run: |
+          docker run -d --name api -p 8000:10000 -e TRACEOPS_MCP_TOKEN=ci-token traceops-api
+          for i in $(seq 1 30); do curl -sf localhost:8000/health && break; sleep 1; done
+          python scripts/smoke_live.py --api http://localhost:8000 --token ci-token --n 10
