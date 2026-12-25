@@ -1,8 +1,12 @@
-import { cell, get, stateColor, type Span, type Trace } from "../../lib";
+import { cell, get, stateColor, Waking, type Span, type Trace } from "../../lib";
+
+export const dynamic = "force-dynamic";
 
 export default async function TracePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { trace, spans } = await get<{ trace: Trace; spans: Span[] }>(`/traces/${encodeURIComponent(id)}`);
+  const data = await get<{ trace: Trace; spans: Span[] }>(`/traces/${encodeURIComponent(id)}`);
+  if (!data) return <Waking />;
+  const { trace, spans } = data;
   const depth = (s: Span) => (s.parent_span_id ? 1 : 0);
   const maxLatency = Math.max(1, ...spans.map((s) => s.latency_ms));
   return (

@@ -14,6 +14,7 @@ from typing import Iterator
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 
 
 def _connect(path: str) -> sqlite3.Connection:
@@ -23,9 +24,10 @@ def _connect(path: str) -> sqlite3.Connection:
     return conn
 
 
-def create_app(trace_db: str | None = None) -> FastAPI:
+def create_app(trace_db: str | None = None, lifespan=None) -> FastAPI:
     path = trace_db or os.environ.get("TRACEOPS_TRACE_DB", "traces.db")
-    app = FastAPI(title="TraceOps trace API", version="0.1.0")
+    app = FastAPI(title="TraceOps trace API", version="0.1.0", lifespan=lifespan)
+    app.add_middleware(GZipMiddleware, minimum_size=1024)  # span lists compress ~10x
     app.add_middleware(CORSMiddleware, allow_origins=[os.environ.get("TRACEOPS_UI_ORIGIN", "http://localhost:3000")],
                        allow_methods=["GET"], allow_headers=[])
 

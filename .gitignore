@@ -22,8 +22,9 @@ dist/
 *.db-shm
 *.sqlite
 
-# Generated reports
+# Generated reports / local runtime data
 reports/
+var/
 
 # Node / Next.js
 node_modules/

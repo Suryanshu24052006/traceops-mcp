@@ -1,0 +1,18 @@
+# Local production-like run:  docker compose up --build   ->  UI http://localhost:3000, API http://localhost:8000
+services:
+  api:
+    build: .
+    ports: ["8000:10000"]
+    environment:
+      TRACEOPS_UI_ORIGIN: http://localhost:3000
+      TRACEOPS_MCP_TOKEN: ${TRACEOPS_MCP_TOKEN:-change-me}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes: ["traceops-var:/app/var"]
+  ui:
+    build: ./web
+    ports: ["3000:10000"]
+    environment:
+      TRACEOPS_API: http://api:10000
+    depends_on: [api]
+volumes:
+  traceops-var:

@@ -1,7 +1,10 @@
-import { cell, get, stateColor, type Trace } from "./lib";
+import { cell, get, stateColor, Waking, type Trace } from "./lib";
+
+export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const traces = await get<Trace[]>("/traces?limit=100");
+  if (!traces) return <Waking />;
   return (
     <table style={{ borderCollapse: "collapse", fontSize: 13 }}>
       <thead>

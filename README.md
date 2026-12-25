@@ -82,8 +82,8 @@ python -m traceops.redteam --k 8                        # pass^k report → repo
 # MCP server (stdio)
 TRACEOPS_DATA_DB=data.db TRACEOPS_TRACE_DB=traces.db python -m traceops.server
 
-# Trace API + viewer
-TRACEOPS_TRACE_DB=traces.db uvicorn traceops.api:app --port 8000
+# Trace API + MCP over HTTP (what production runs)
+uvicorn traceops.app:app --port 8000          # /traces, /stats, /mcp; seeds demo data into ./var
 cd web && npm install && npm run dev                    # http://localhost:3000
 ```
 
@@ -135,6 +135,39 @@ Current result: **pass^8 = 1.000** (pass@1 = 1.000).
 
 ---
 
+## Deploy (Render, free tier)
+
+The repo ships a Render Blueprint (`render.yaml`) with two Docker services:
+
+| service | what runs | URL paths |
+|---|---|---|
+| `traceops-api` | trace API **and** MCP server (streamable HTTP) in one process | `/health`, `/traces`, `/traces/{id}`, `/stats`, `/mcp` |
+| `traceops-ui` | Next.js trace viewer (standalone build) | `/`, `/traces/{id}` |
+
+1. Push this repo to GitHub.
+2. In Render, open **New → Blueprint** and select the repo.
+3. When prompted, set `TRACEOPS_API` to the API's public URL (e.g. `https://traceops-api.onrender.com`). `ANTHROPIC_API_KEY` is optional and only needed for the live planner.
+4. Copy the generated `TRACEOPS_MCP_TOKEN` from the API service's Environment tab, and connect any MCP client to `https://<api-host>/mcp` with `Authorization: Bearer <token>`.
+
+Every push to `main` redeploys both services.
+
+**Deployment choices**
+- **One process for API + MCP.** They share one trace DB file with no network hop between them, and it uses half the free instance hours.
+- **Stateless MCP with JSON responses.** Free instances sleep after 15 idle minutes and restart at will, so no session state is kept between requests.
+- **DNS-rebinding protection is on.** The MCP endpoint only answers to the service's own hostname (`RENDER_EXTERNAL_HOSTNAME` plus `TRACEOPS_ALLOWED_HOSTS`); any other `Host` header gets 421. Embedded FastMCP apps leave this off by default.
+- **Bearer token on `/mcp`,** compared in constant time. `/health` stays open for the platform's health check.
+- **Slim images:** multi-stage builds, non-root users, a wheel-only Python install, Next.js `output: "standalone"`, gzip on API responses, and no telemetry.
+- **Cold starts are handled.** The viewer waits up to 70 s for a sleeping API and otherwise shows a "waking up" note instead of an error.
+- **Ephemeral disk.** Free services lose their filesystem on every restart, so the API re-seeds the demo DB and five representative traces at startup (`TRACEOPS_SEED_DEMO=1`). To keep traces, use a paid instance with a disk mounted at `/app/var`.
+
+Run the same stack locally with Docker:
+
+```bash
+docker compose up --build     # UI http://localhost:3000 · API http://localhost:8000
+```
+
+---
+
 ## Research & References
 
 | reference | guardrail implemented here | where |
@@ -157,7 +190,9 @@ Current result: **pass^8 = 1.000** (pass@1 = 1.000).
 
 ```
 traceops/   agent.py  sandbox.py  guards.py  tools.py  tracing.py  tokens.py
-            server.py (FastMCP)  api.py (FastAPI)  llm.py (Claude planner)  redteam.py  seed.py  config.py
-tests/      test_core.py  test_adversarial.py
-web/        Next.js app router: trace list + span view
+            server.py (FastMCP)  api.py (FastAPI)  app.py (production entrypoint)  demo.py
+            llm.py (Claude planner)  redteam.py  seed.py  config.py
+tests/      test_core.py  test_adversarial.py  test_llm.py  test_app.py
+web/        Next.js app router: trace list + span view (Dockerfile, standalone build)
+Dockerfile  docker-compose.yml  render.yaml
 ```

@@ -1,17 +1,11 @@
-import site
 from pathlib import Path
 
 import pytest
 
-# Local dev convenience: deps vendored to .deps/ (normal setup: `pip install -e .[dev]`).
-_deps = Path(__file__).resolve().parents[1] / ".deps"
-if _deps.is_dir():
-    site.addsitedir(str(_deps))
-
-from traceops.config import Limits  # noqa: E402
-from traceops.sandbox import ReadOnlyDB  # noqa: E402
-from traceops.seed import seed  # noqa: E402
-from traceops.tracing import TraceStore  # noqa: E402
+from traceops.config import Limits
+from traceops.sandbox import ReadOnlyDB
+from traceops.seed import seed
+from traceops.tracing import TraceStore
 
 
 @pytest.fixture

@@ -1,0 +1,36 @@
+# Render Blueprint: New > Blueprint > pick this repo. Both services build from Dockerfiles.
+services:
+  - type: web
+    name: traceops-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    region: oregon
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: TRACEOPS_MCP_TOKEN # clients send `Authorization: Bearer <token>` to /mcp
+        generateValue: true
+      - key: TRACEOPS_SEED_DEMO # free tier disk is ephemeral: re-seed demo data on each start
+        value: "1"
+      - key: TRACEOPS_UI_ORIGIN # CORS origin of the viewer
+        value: https://traceops-ui.onrender.com
+      - key: ANTHROPIC_API_KEY # optional: only for the live Claude planner
+        sync: false
+
+  - type: web
+    name: traceops-ui
+    runtime: docker
+    rootDir: web
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    region: oregon
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      # Public URL of traceops-api (free services can't receive private-network traffic).
+      # Render prompts for it on first Blueprint sync, e.g. https://traceops-api.onrender.com
+      - key: TRACEOPS_API
+        sync: false
