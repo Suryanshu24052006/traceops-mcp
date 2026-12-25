@@ -1,0 +1,45 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.deps/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# SQLite (data + trace DBs are generated locally)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+
+# Generated reports
+reports/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+next-env.d.ts
+
+# Model weights / large artifacts
+*.safetensors
+*.bin
+*.gguf
+*.pt
+*.onnx
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

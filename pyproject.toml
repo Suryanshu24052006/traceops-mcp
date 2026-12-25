@@ -1,0 +1,27 @@
+[project]
+name = "traceops-mcp"
+version = "0.1.0"
+description = "Sandboxed MCP tool server with bounded error recovery and span-level tracing."
+requires-python = ">=3.11"
+dependencies = [
+  "pydantic>=2.6",
+  "fastmcp>=2.10",
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "httpx>=0.27"]
+llm = ["anthropic"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["traceops*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+pythonpath = ["."]
