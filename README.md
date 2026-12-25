@@ -2,6 +2,8 @@
 
 **A secure, observable tool server that lets AI agents query a database without letting them break it.**
 
+[![CI](https://github.com/Suryanshu24052006/traceops-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Suryanshu24052006/traceops-mcp/actions/workflows/ci.yml) ![Python](https://img.shields.io/badge/python-3.12-blue) ![MCP](https://img.shields.io/badge/protocol-MCP-6f42c1) ![pass^8](https://img.shields.io/badge/adversarial%20pass%5E8-1.000-brightgreen) ![tests](https://img.shields.io/badge/tests-41%20passing-brightgreen)
+
 AI agents increasingly act through tools, and every tool is an attack surface. A model can be tricked by text hidden in the data it reads (prompt injection), by a tool whose description changes after approval (tool poisoning), or into looping until it burns its budget. TraceOps is a [Model Context Protocol](https://modelcontextprotocol.io) server that gives an agent read-only SQL access and is built to survive all three. Every step it takes is traced with tokens, latency and cost.
 
 ---
