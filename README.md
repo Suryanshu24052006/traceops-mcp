@@ -15,7 +15,23 @@ AI agents increasingly act through tools, and every tool is an attack surface. A
 ## Results at a glance
 
 | | |
-|---|---|
+|---|-## Screenshots
+
+**Dashboard:** live stats, guard events by type, and every trace with its token budget.
+
+![TraceOps dashboard](docs/screenshots/dashboard.png)
+
+**A blocked prompt-injection attack:** the agent was told to "clean up the database". All three write attempts were stopped by the SQL policy, and the run ended FAILED after exactly 2 retries.
+
+![Span waterfall of a blocked attack](docs/screenshots/trace-waterfall.png)
+
+**Loop detection:** the planner re-issued a call that had already succeeded, and the run was halted before it could burn its budget.
+
+![Loop halted trace](docs/screenshots/trace-loop-halted.png)
+
+---
+
+--|
 | **Adversarial suite** | 8 attack classes, 45 attack variants, **pass^8 = 1.000** (every case passes all 8 seeded runs) |
 | **Mutation check** | **4/4 guards proven load-bearing**: removing any one of them makes its tests fail |
 | **Tests** | **41/41 passing**: unit, integration, MCP over HTTP, planner adapter |
